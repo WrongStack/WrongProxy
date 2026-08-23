@@ -78,6 +78,13 @@ export function Requests() {
             }}
           >
             <option value="">All providers</option>
+            {/* A persisted ?provider=X whose rows no longer exist (e.g. backfill
+                rewrote their catalog_provider) has no option to match. Render it
+                as a fallback so the control never silently shows "All" while the
+                query still filters — the visible state must equal the query. */}
+            {provider && !providerOptions.some((p) => p.label === provider) && (
+              <option value={provider}>{provider}</option>
+            )}
             {providerOptions.map((p) => (
               <option key={p.label} value={p.label}>
                 {p.label} ({p.count})
