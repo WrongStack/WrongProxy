@@ -114,7 +114,9 @@ func TestModelsSyncFailureReturnsStatusAndPreservesCatalog(t *testing.T) {
 }
 
 // TestProvidersEndpoint pins the /api/providers contract: distinct display
-// identities with counts, empty-store normalization to [].
+// identities with counts, empty-store normalization to [] (the handler-level
+// nil→[] guard is what the empty branch regression-tests: remove it and
+// storage's nil result would decode as JSON null and trip the assertion).
 func TestProvidersEndpoint(t *testing.T) {
 	store, err := storage.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
@@ -128,11 +130,10 @@ func TestProvidersEndpoint(t *testing.T) {
 	if rec.Code != 200 {
 		t.Fatalf("status = %d, want 200", rec.Code)
 	}
+	// Typed decode: a future field on storage.ProviderLabel must surface as
+	// a compile-visible contract here, not be silently dropped.
 	var empty struct {
-		Providers []struct {
-			Label string `json:"label"`
-			Count int64  `json:"count"`
-		} `json:"providers"`
+		Providers []storage.ProviderLabel `json:"providers"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &empty); err != nil {
 		t.Fatalf("decode: %v", err)
@@ -160,10 +161,7 @@ func TestProvidersEndpoint(t *testing.T) {
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/providers", nil))
 	var out struct {
-		Providers []struct {
-			Label string `json:"label"`
-			Count int64  `json:"count"`
-		} `json:"providers"`
+		Providers []storage.ProviderLabel `json:"providers"`
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
 		t.Fatalf("decode: %v", err)
