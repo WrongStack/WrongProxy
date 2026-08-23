@@ -12,6 +12,11 @@ All notable changes to WrongProxy are documented in this file.
 - Server endpoint coverage for manual refresh success and failure responses, including preservation of the last usable catalog after an upstream failure.
 - SSRF-safe transparent routing: public HTTPS destinations are resolved and validated at dial time, then dialed directly to prevent DNS rebinding.
 - Legacy SQLite migration that removes retired response-cache schema objects while retaining request history.
+- Models.dev catalog matching: proxied URLs are matched against provider base URLs (host-exact + longest path prefix), resolving provider, model and family — including aggregator keys, date-stamped variants, and a cross-provider fallback for relays serving models their own catalog slice doesn't list. Captured rows are enriched at request time and repaired by an idempotent backfill on startup and after each sync.
+- Provider-faithful prompt-cache tracking: OpenAI `cached_tokens`, Anthropic `cache_read_input_tokens` / `cache_creation_input_tokens` (bare-int and TTL-object forms) and Gemini `cachedContent` are normalized into a comparable hit ratio and USD savings (`GET /api/cache`). Subscription-plan providers without published prices fall back to the consensus price of the same model across other providers, flagged `price_source: "reference"`.
+- Structured request viewer: conversation timeline, tool definitions/calls/results paired with their responses, reasoning blocks, parameter chips, and per-request wire-shape detection (OpenAI / Anthropic / Gemini, including Anthropic-shaped relays behind generic routing). Raw JSON/SSE toggle retained.
+- Catalog-aware provider filter on the Requests page: `GET /api/providers` exposes the distinct displayed identities (e.g. `minimax`, `zai-coding-plan`) with counts; the filter matches the displayed identity rather than the routing provider.
+- README (installation, architecture, `/proxy` URL scheme, models.dev matching, cache metrics) and MIT LICENSE.
 
 ### Changed
 
@@ -25,4 +30,4 @@ All notable changes to WrongProxy are documented in this file.
 - Rejects mixed safe/unsafe DNS responses and non-HTTPS proxy destinations.
 - Returns generic upstream errors without leaking target resolution or dial details.
 
-[0.1.0]: https://github.com/ersinkoc/wrongproxy/releases/tag/v0.1.0
+[0.1.0]: https://github.com/WrongStack/WrongProxy/releases/tag/v0.1.0
