@@ -1,0 +1,35 @@
+# WrongStack tool metadata (managed by the IDE)
+.wrongstack/
+!/.wrongstack/
+/.wrongstack/*
+!/.wrongstack/project.json
+
+# Runtime SQLite database (may contain user secrets + per-session request bodies)
+wrongproxy.db
+wrongproxy.db-wal
+wrongproxy.db-shm
+
+# User secrets — real API keys must NEVER be committed
+.env
+
+# Helper artifacts from smoke tests (mock upstreams, runtime env, dev logs)
+.temp_files/
+*.log
+
+# Built Go binary
+bin/
+
+# TypeScript incremental build artifact (derived, machine state)
+*.tsbuildinfo
+
+# Built webui
+webui/dist/
+
+# Dependencies
+webui/node_modules/
+
+# Editor / / IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store

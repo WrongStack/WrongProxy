@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50:  oklch(0.97 0.02 280);
+  --color-brand-100: oklch(0.93 0.05 280);
+  --color-brand-200: oklch(0.87 0.08 280);
+  --color-brand-300: oklch(0.78 0.12 280);
+  --color-brand-400: oklch(0.68 0.16 280);
+  --color-brand-500: oklch(0.58 0.20 280);
+  --color-brand-600: oklch(0.50 0.20 280);
+  --color-brand-700: oklch(0.42 0.18 280);
+  --color-brand-800: oklch(0.34 0.14 280);
+  --color-brand-900: oklch(0.26 0.10 280);
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --radius-card: 0.875rem;
+}
+
+@layer base {
+  html { font-family: var(--font-sans); }
+  body {
+    font-feature-settings: "cv11", "ss01";
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-brand-500);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@layer utilities {
+  .card {
+    @apply rounded-2xl border border-neutral-200/70 dark:border-neutral-800/70
+           bg-white/70 dark:bg-neutral-900/60 backdrop-blur
+           shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset];
+  }
+  .kbd {
+    @apply font-mono text-[11px] px-1.5 py-0.5 rounded
+           bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300
+           border border-neutral-200 dark:border-neutral-700;
+  }
+  .scroll-thin::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scroll-thin::-webkit-scrollbar-thumb { background: var(--color-brand-500); border-radius: 8px; }
+
+  /* JSON token colors — paired with the JsonView component. Kept as
+     utility classes so dark mode is a single class swap. */
+  .jv-key    { @apply text-sky-700 dark:text-sky-300; }
+  .jv-string { @apply text-emerald-700 dark:text-emerald-300; }
+  .jv-number { @apply text-amber-700 dark:text-amber-300; }
+  .jv-bool   { @apply text-violet-700 dark:text-violet-300; }
+  .jv-null   { @apply text-rose-600 dark:text-rose-400; }
+  .jv-punc   { @apply text-neutral-500 dark:text-neutral-400; }
+}

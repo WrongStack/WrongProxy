@@ -1,0 +1,13 @@
+services:
+  wrongproxy:
+    build: .
+    image: wrongproxy:latest
+    container_name: wrongproxy
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - wrongproxy-data:/home/nonroot/.wrongproxy
+
+volumes:
+  wrongproxy-data: {}
