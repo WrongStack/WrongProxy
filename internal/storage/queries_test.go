@@ -279,6 +279,91 @@ func seedCacheStats(t *testing.T, s *Store) {
 	}
 }
 
+func TestListRequests_ProviderFilterMatchesDisplayIdentity(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	rows := []*Request{
+		// Catalog-resolved row: displayed as "minimax", routed openai-compatible.
+		{ID: "r-cat", TS: 3000, Method: "POST", Path: "/proxy/api.minimax.io/anthropic/v1/messages",
+			Provider: "openai-compatible", Model: "MiniMax-M3", CatalogProvider: "minimax",
+			CatalogModel: "MiniMax-M3", ModelFamily: "minimax", Status: 200},
+		// Unresolved row on the same routing provider: displayed openai-compatible.
+		{ID: "r-raw", TS: 2000, Method: "POST", Path: "/proxy/relay.example.com/v1/chat/completions",
+			Provider: "openai-compatible", Model: "mystery", Status: 200},
+		// Canonical provider row.
+		{ID: "r-oai", TS: 1000, Method: "POST", Path: "/proxy/api.openai.com/v1/chat/completions",
+			Provider: "openai", Model: "gpt-4o", CatalogProvider: "openai", Status: 200},
+	}
+	for _, r := range rows {
+		if err := s.InsertRequest(ctx, r); err != nil {
+			t.Fatalf("InsertRequest %s: %v", r.ID, err)
+		}
+	}
+
+	// Filtering by the catalog provider returns the catalog-resolved rows,
+	// not the routing provider.
+	got, err := s.ListRequests(ctx, 10, 0, "minimax", "")
+	if err != nil {
+		t.Fatalf("ListRequests: %v", err)
+	}
+	if len(got) != 1 || got[0].ID != "r-cat" {
+		t.Errorf("filter minimax = %d rows, want exactly r-cat", len(got))
+	}
+
+	// Filtering by the routing provider no longer matches catalog-resolved
+	// rows (their display identity is the catalog provider).
+	got, err = s.ListRequests(ctx, 10, 0, "openai-compatible", "")
+	if err != nil {
+		t.Fatalf("ListRequests: %v", err)
+	}
+	if len(got) != 1 || got[0].ID != "r-raw" {
+		t.Errorf("filter openai-compatible = %d rows, want exactly r-raw", len(got))
+	}
+
+	// Canonical provider still filters directly.
+	got, err = s.ListRequests(ctx, 10, 0, "openai", "")
+	if err != nil {
+		t.Fatalf("ListRequests: %v", err)
+	}
+	if len(got) != 1 || got[0].ID != "r-oai" {
+		t.Errorf("filter openai = %d rows, want exactly r-oai", len(got))
+	}
+}
+
+func TestListProviderLabels(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	rows := []*Request{
+		{ID: "p1", TS: 5000, Method: "POST", Path: "/x", Provider: "openai-compatible",
+			Model: "glm-5.3", CatalogProvider: "zai-coding-plan", Status: 200},
+		{ID: "p2", TS: 4000, Method: "POST", Path: "/x", Provider: "openai-compatible",
+			Model: "glm-5.3", CatalogProvider: "zai-coding-plan", Status: 200},
+		{ID: "p3", TS: 3000, Method: "POST", Path: "/x", Provider: "openai-compatible",
+			Model: "MiniMax-M3", CatalogProvider: "minimax", Status: 200},
+		// Model-less probe traffic must not surface as a filterable provider.
+		{ID: "p4", TS: 2000, Method: "GET", Path: "/probe", Provider: "openai-compatible", Status: 502},
+	}
+	for _, r := range rows {
+		if err := s.InsertRequest(ctx, r); err != nil {
+			t.Fatalf("InsertRequest %s: %v", r.ID, err)
+		}
+	}
+
+	labels, err := s.ListProviderLabels(ctx)
+	if err != nil {
+		t.Fatalf("ListProviderLabels: %v", err)
+	}
+	if len(labels) != 2 {
+		t.Fatalf("labels = %+v, want exactly 2 (zai-coding-plan, minimax)", labels)
+	}
+	if labels[0].Label != "zai-coding-plan" || labels[0].Count != 2 {
+		t.Errorf("first label = %+v, want zai-coding-plan (2) — most frequent first", labels[0])
+	}
+	if labels[1].Label != "minimax" || labels[1].Count != 1 {
+		t.Errorf("second label = %+v, want minimax (1)", labels[1])
+	}
+}
+
 func TestComputeCacheStats_PriceJoinFallbacks(t *testing.T) {
 	s := openTestStore(t)
 	ctx := context.Background()

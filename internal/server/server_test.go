@@ -113,6 +113,72 @@ func TestModelsSyncFailureReturnsStatusAndPreservesCatalog(t *testing.T) {
 	}
 }
 
+// TestProvidersEndpoint pins the /api/providers contract: distinct display
+// identities with counts, empty-store normalization to [].
+func TestProvidersEndpoint(t *testing.T) {
+	store, err := storage.Open(filepath.Join(t.TempDir(), "test.db"))
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	h := New(store, proxy.NewHandler(store, nil), nil, "")
+
+	// Empty store → [] not null.
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/providers", nil))
+	if rec.Code != 200 {
+		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	var empty struct {
+		Providers []struct {
+			Label string `json:"label"`
+			Count int64  `json:"count"`
+		} `json:"providers"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &empty); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if empty.Providers == nil || len(empty.Providers) != 0 {
+		t.Errorf("empty providers = %+v, want []", empty.Providers)
+	}
+
+	// Seeded: catalog identity wins over routing provider, ordered by count.
+	ctx := context.Background()
+	seed := []*storage.Request{
+		{ID: "s1", TS: 3000, Method: "POST", Path: "/x", Provider: "openai-compatible",
+			Model: "glm-5.3", CatalogProvider: "zai-coding-plan", Status: 200},
+		{ID: "s2", TS: 2000, Method: "POST", Path: "/x", Provider: "openai-compatible",
+			Model: "glm-5.3", CatalogProvider: "zai-coding-plan", Status: 200},
+		{ID: "s3", TS: 1000, Method: "POST", Path: "/x", Provider: "openai-compatible",
+			Model: "MiniMax-M3", CatalogProvider: "minimax", Status: 200},
+	}
+	for _, r := range seed {
+		if err := store.InsertRequest(ctx, r); err != nil {
+			t.Fatalf("InsertRequest %s: %v", r.ID, err)
+		}
+	}
+
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/providers", nil))
+	var out struct {
+		Providers []struct {
+			Label string `json:"label"`
+			Count int64  `json:"count"`
+		} `json:"providers"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if len(out.Providers) != 2 {
+		t.Fatalf("providers = %+v, want 2 entries", out.Providers)
+	}
+	if out.Providers[0].Label != "zai-coding-plan" || out.Providers[0].Count != 2 {
+		t.Errorf("first = %+v, want zai-coding-plan/2", out.Providers[0])
+	}
+	if out.Providers[1].Label != "minimax" || out.Providers[1].Count != 1 {
+		t.Errorf("second = %+v, want minimax/1", out.Providers[1])
+	}
+}
+
 func TestCacheStatsEndpoint(t *testing.T) {
 	dir := t.TempDir()
 	store, err := storage.Open(filepath.Join(dir, "test.db"))

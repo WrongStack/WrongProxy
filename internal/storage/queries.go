@@ -103,6 +103,12 @@ func (s *Store) AppendEvent(ctx context.Context, e *Event) error {
 }
 
 // ListRequests returns the most recent requests with optional filtering.
+//
+// The provider filter matches the *displayed* identity: catalog_provider
+// when the URL resolved against models.dev, else the routing provider. This
+// is what the Requests page label shows, so filtering by "minimax" returns
+// rows labeled minimax even though their routing provider is
+// openai-compatible.
 func (s *Store) ListRequests(ctx context.Context, limit, offset int, provider, model string) ([]Request, error) {
 	q := `SELECT id, ts, method, path, provider, model, status, bytes_in, bytes_out,
 	             prompt_tokens, completion_tokens, cached_tokens, cost_usd, latency_ms,
@@ -111,7 +117,7 @@ func (s *Store) ListRequests(ctx context.Context, limit, offset int, provider, m
 	      FROM requests WHERE 1=1`
 	args := []any{}
 	if provider != "" {
-		q += " AND provider = ?"
+		q += " AND COALESCE(NULLIF(catalog_provider, ''), provider) = ?"
 		args = append(args, provider)
 	}
 	if model != "" {
@@ -137,6 +143,39 @@ func (s *Store) ListRequests(ctx context.Context, limit, offset int, provider, m
 			return nil, err
 		}
 		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+// ProviderLabel is one filterable provider entry: the displayed identity
+// (catalog_provider, else routing provider) plus its request count.
+type ProviderLabel struct {
+	Label string `json:"label"`
+	Count int64  `json:"count"`
+}
+
+// ListProviderLabels returns the distinct displayed provider identities
+// seen in request history, most frequent first. Feeds the Requests page
+// provider filter so catalog providers (minimax, zai-coding-plan) are
+// filterable, not just the four routing providers.
+func (s *Store) ListProviderLabels(ctx context.Context) ([]ProviderLabel, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT COALESCE(NULLIF(catalog_provider, ''), provider) AS label, COUNT(*)
+		FROM requests
+		WHERE model != ''
+		GROUP BY label
+		ORDER BY COUNT(*) DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []ProviderLabel
+	for rows.Next() {
+		var p ProviderLabel
+		if err := rows.Scan(&p.Label, &p.Count); err != nil {
+			return nil, err
+		}
+		out = append(out, p)
 	}
 	return out, rows.Err()
 }

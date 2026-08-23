@@ -31,6 +31,17 @@ func New(store *storage.Store, ph *proxy.Handler, pricer ModelRefresher, webuiDi
 		}
 		writeJSON(w, st)
 	})
+	mux.HandleFunc("GET /api/providers", func(w http.ResponseWriter, r *http.Request) {
+		rows, err := store.ListProviderLabels(r.Context())
+		if err != nil {
+			http.Error(w, err.Error(), 500)
+			return
+		}
+		if rows == nil {
+			rows = []storage.ProviderLabel{}
+		}
+		writeJSON(w, map[string]any{"providers": rows})
+	})
 	mux.HandleFunc("GET /api/requests", func(w http.ResponseWriter, r *http.Request) {
 		q := r.URL.Query()
 		limit := atoiOr(q.Get("limit"), 100)

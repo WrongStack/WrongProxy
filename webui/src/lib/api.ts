@@ -114,8 +114,14 @@ async function readError(res: Response): Promise<Error> {
   return new Error(body?.error ?? `Request failed (${res.status})`);
 }
 
+export interface ProviderOption {
+  label: string;
+  count: number;
+}
+
 export const api = {
   stats: () => get<Stats>("/api/stats"),
+  providers: () => get<{ providers: ProviderOption[] }>("/api/providers"),
   requests: (limit = 100, offset = 0, provider = "", model = "") =>
     get<{ requests: RequestRow[] }>(
       `/api/requests?limit=${limit}&offset=${offset}&provider=${provider}&model=${model}`

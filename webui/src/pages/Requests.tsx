@@ -43,7 +43,18 @@ export function Requests() {
     refetchInterval: 3_000,
   });
 
+  // Distinct provider labels seen in history (catalog identity first, routing
+  // provider as fallback) — keeps the filter in sync with the row labels, so
+  // catalog providers like minimax / zai-coding-plan are filterable.
+  const provQ = useQuery({
+    queryKey: ["providers"],
+    queryFn: api.providers,
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
+
   const rows = q.data?.requests ?? [];
+  const providerOptions = provQ.data?.providers ?? [];
 
   return (
     <div className="space-y-6">
@@ -56,7 +67,8 @@ export function Requests() {
         </div>
         <div className="flex items-center gap-2">
           <select
-            className="text-sm bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg px-2 py-1.5"
+            aria-label="Filter by provider"
+            className="text-sm bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg px-2 py-1.5 max-w-56"
             value={provider}
             onChange={(e) => {
               const np = new URLSearchParams(params);
@@ -66,10 +78,11 @@ export function Requests() {
             }}
           >
             <option value="">All providers</option>
-            <option value="openai">OpenAI</option>
-            <option value="anthropic">Anthropic</option>
-            <option value="gemini">Gemini</option>
-            <option value="openai-compatible">OpenAI-compatible</option>
+            {providerOptions.map((p) => (
+              <option key={p.label} value={p.label}>
+                {p.label} ({p.count})
+              </option>
+            ))}
           </select>
         </div>
       </header>
