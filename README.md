@@ -2,7 +2,7 @@
 
 A transparent reverse proxy for AI model APIs. Point your client at WrongProxy instead of the provider, and it records every request — tokens, cost, prompt-cache behavior, tool calls — while serving a structured viewer and a live dashboard.
 
-- **Zero configuration** — runs on `:8000`, keeps state in `~/.wrongproxy/`, requires no `.env`, no flags, and holds no provider credentials. Client `Authorization` headers are forwarded verbatim.
+- **Zero configuration** — runs on `:8000` out of the box, keeps state in `~/.wrongproxy/`, requires no `.env`, and holds no provider credentials. (Optional: override the port with `-port` or `PORT`.) Client `Authorization` headers are forwarded verbatim.
 - **models.dev catalog** — request URLs are matched against synced provider base URLs to resolve provider / model / family, even for relays and coding-plan endpoints.
 - **Provider-faithful cache metrics** — upstream prompt-cache hits (OpenAI `cached_tokens`, Anthropic `cache_read`/`cache_creation`, Gemini `cachedContent`) are normalized into comparable hit ratios and USD savings.
 - **Structured request viewer** — message timeline, tool definitions/calls/results, reasoning blocks and parameters rendered as UI, not raw JSON dumps. Wire shape (OpenAI / Anthropic / Gemini) is detected per request, including Anthropic-shaped relays behind generic routing.
@@ -24,6 +24,17 @@ make dev
 ```
 
 A `dev.sh` wrapper is also available: `./dev.sh start | stop | restart | status`.
+
+### Port configuration
+
+The listen port defaults to `:8000` and can be overridden two ways:
+
+```bash
+./bin/wrongproxy -port 9000   # flag wins over the environment
+PORT=9000 ./bin/wrongproxy    # environment variable
+```
+
+Precedence: `-port` > `PORT` > `8000`. Invalid values (non-numeric, out of the 1–65535 range) fail loudly at startup instead of silently falling back to another port.
 
 Docker: `make docker` / `make up` / `make down`.
 

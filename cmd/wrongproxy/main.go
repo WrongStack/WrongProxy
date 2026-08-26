@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 	"io"
 	"log"
@@ -22,9 +23,15 @@ import (
 	"github.com/ersinkoc/wrongproxy/internal/storage"
 )
 
-const listenAddress = ":8000"
-
 func main() {
+	portFlag := flag.Int("port", 0, "listen port (overrides the PORT environment variable; default 8000)")
+	flag.Parse()
+
+	listenAddress, err := config.ListenAddress(*portFlag)
+	if err != nil {
+		log.Fatalf("%v", err)
+	}
+
 	stateDir, err := config.StateDir()
 	if err != nil {
 		log.Fatalf("state directory: %v", err)

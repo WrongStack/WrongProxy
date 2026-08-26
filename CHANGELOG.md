@@ -2,6 +2,12 @@
 
 All notable changes to WrongProxy are documented in this file.
 
+## [Unreleased]
+
+### Added
+
+- Configurable listen port: `-port` flag and `PORT` environment variable (precedence flag > env > default `:8000`). Invalid values (non-numeric, outside 1–65535) fail loudly at startup.
+
 ## [0.1.0] - 2026-08-23
 
 ### Added
