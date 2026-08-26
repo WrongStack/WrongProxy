@@ -2,7 +2,7 @@
 
 All notable changes to WrongProxy are documented in this file.
 
-## [Unreleased]
+## [0.1.1] - 2026-08-26
 
 ### Added
 
@@ -36,4 +36,5 @@ All notable changes to WrongProxy are documented in this file.
 - Rejects mixed safe/unsafe DNS responses and non-HTTPS proxy destinations.
 - Returns generic upstream errors without leaking target resolution or dial details.
 
+[0.1.1]: https://github.com/WrongStack/WrongProxy/releases/tag/v0.1.1
 [0.1.0]: https://github.com/WrongStack/WrongProxy/releases/tag/v0.1.0
